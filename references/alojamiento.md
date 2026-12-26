@@ -2,7 +2,7 @@
 
 ## Cloudflare (por defecto)
 
-El script ya deja `wrangler.jsonc` en la carpeta de salida, limitado a `sitio/`.
+El script ya deja `wrangler.jsonc` en la carpeta de salida, limitado a `sitio/`, y `https.js`, que pasa a https a quien entra con http. Por ese paso, cada archivo pedido cuenta en el límite diario de Workers (100 000 en el plan gratuito).
 
 1. Comprueba la sesión con `npx wrangler whoami`. Si no hay, la persona ejecuta `npx wrangler login --use-keyring`, que guarda el acceso cifrado.
 2. **Nombre libre:** `npx wrangler deployments list --name SLUG`. Si ya existe y no figura en `demos.json`, no es una demo conocida: usa otro `--slug`, porque publicar con el mismo nombre la reemplaza.

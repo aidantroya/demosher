@@ -97,6 +97,20 @@ export function cabeceras({ scripts = [], indexar = false } = {}) {
   return h;
 }
 
+// En Cloudflare, los archivos estáticos también responden por http: este worker pasa esas visitas a https.
+const WORKER_HTTPS = `// Quien entra con http pasa a https; lo demás lo sirve la carpeta sitio/ con sus cabeceras.
+export default {
+  fetch(request, env) {
+    const u = new URL(request.url);
+    if (u.protocol === 'http:' && !['localhost', '127.0.0.1'].includes(u.hostname)) {
+      u.protocol = 'https:';
+      return Response.redirect(u.href, 301);
+    }
+    return env.ASSETS.fetch(request);
+  },
+};
+`;
+
 export function escribirAlojamiento(salida, { nombre, dominio, cab, spa }) {
   const lineas = Object.entries(cab).map(([k, v]) => `  ${k}: ${v}`);
   const larga = lineas.find((l) => l.length > 2000);
@@ -104,12 +118,17 @@ export function escribirAlojamiento(salida, { nombre, dominio, cab, spa }) {
   fs.writeFileSync(path.join(salida, 'sitio', '_headers'), `/*\n${lineas.join('\n')}\n`);
 
   const w = {
-    name: nombre, compatibility_date: '2026-12-01',
-    assets: { directory: './sitio', not_found_handling: spa ? 'single-page-application' : '404-page' },
+    name: nombre, main: './https.js', compatibility_date: '2026-12-01',
+    assets: { directory: './sitio', binding: 'ASSETS', run_worker_first: true, not_found_handling: spa ? 'single-page-application' : '404-page' },
     workers_dev: !dominio, preview_urls: false,
   };
-  if (dominio) w.routes = [{ pattern: dominio, custom_domain: true }];
+  if (dominio) {
+    w.routes = [{ pattern: dominio, custom_domain: true }];
+    // Sin esto, `wrangler dev` usa el dominio como host y la vista previa local saltaría a https.
+    w.dev = { host: 'localhost' };
+  }
   fs.writeFileSync(path.join(salida, 'wrangler.jsonc'), JSON.stringify(w, null, 2) + '\n');
+  fs.writeFileSync(path.join(salida, 'https.js'), WORKER_HTTPS);
 
   // En nginx, un add_header dentro de un location anula los del server: por eso van todos arriba.
   const ng = Object.entries(cab).map(([k, v]) => `    add_header ${k} "${v}" always;`).join('\n');

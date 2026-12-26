@@ -10,6 +10,7 @@
 | Scripts ajenos inyectados | `Content-Security-Policy` solo admite los sitios detectados en la web |
 | Demo incrustada en una web falsa | `frame-ancestors 'self'` |
 | Datos robados por un formulario | `form-action 'self'` |
+| Visita sin cifrar por `http` | En Cloudflare, redirección a `https`; en EasyPanel, la pone el dominio con HTTPS |
 | Confusión con la web oficial | Aviso visible y `noindex` |
 
 La barra de contacto no usa JavaScript, cookies ni rastreadores.
